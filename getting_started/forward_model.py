@@ -10,6 +10,19 @@ on the observed frequency over time.
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+import os
+
+# Larger fonts throughout the figure
+plt.rcParams.update({
+    'font.size': 16,
+    'axes.titlesize': 20,
+    'axes.labelsize': 18,
+    'xtick.labelsize': 16,
+    'ytick.labelsize': 16,
+})
+
+# Output figure on the Desktop
+OUT_FILE = os.path.expanduser('~/Desktop/forward_model.png')
 
 # Default doppler shift parameters
 DEFAULTS = {
@@ -22,16 +35,16 @@ DEFAULTS = {
 
 # Variables ranges for plotting differing results for changes in each variable
 VAR_RANGES = {
-    'base': np.arange(0, 241, 1),
-    'v': np.arange(0, 200, 20),
-    'd0': np.arange(0, 5000, 200),
-    't0': np.arange(0, 240, 20),
-    'c': np.arange(200, 500, 5),
-    'fs': np.arange(0, 250, 20),
+    'Base Case': np.arange(0, 241, 1),
+    't0': np.arange(20, 200, 20),
+    'fs': np.arange(60, 240, 20),
+    'c': np.arange(250, 350, 15),
+    'v': np.arange(20, 200, 20),
+    'd0': np.arange(500, 10000, 800)
 }
 
 # Time array for plotting
-time_receiver = VAR_RANGES['base']
+time_receiver = VAR_RANGES['Base Case']
 
 
 def get_t(v, d0, t0, c, time_receiver, org=False):
@@ -85,7 +98,9 @@ def get_f(v, d0, tprime_array, c, fs):
 
 
 # Create subplots
-fig, axs = plt.subplots(2, 3, figsize=(11, 7), sharex=True, sharey=True)
+fig, axs = plt.subplots(2, 3, figsize=(13.33, 7.5), sharex=True, sharey=True)
+fig.subplots_adjust(left=0.07, right=0.88, bottom=0.09, top=0.94,
+                    wspace=0.1, hspace=0.16)
 axs = axs.flatten()
 cm = plt.cm.rainbow
 
@@ -101,11 +116,12 @@ for n, var_name in enumerate(var_names):
     ft = get_f(params['v'], params['d0'], tprime_array, params['c'], 
                params['fs'])
 
-    axs[n].plot(time_receiver, ft, c='k', linewidth=0.5, zorder=10)
-    axs[n].axvline(params['t0'], c='k', linewidth=0.5, zorder=10)
-    axs[n].set_title(f'Varying {var_name}')
-    axs[n].set_ylim(100, 225)
+    axs[n].plot(time_receiver, ft, c='k', linewidth=1, zorder=10)
+    axs[n].axvline(params['t0'], c='k', linewidth=1, zorder=10)
+    axs[n].set_ylim(50, 250)
+    axs[n].set_yticks([50, 250])
     axs[n].set_xlim(0, 240)
+    axs[n].set_xticks([0, 240])
 
     # Set labels
     if n in [0, 3]:
@@ -119,8 +135,11 @@ for n, var_name in enumerate(var_names):
         var_values = VAR_RANGES[var_name]
         norm = plt.Normalize(var_values.min(), var_values.max())
         sm = mpl.cm.ScalarMappable(cmap=cm, norm=norm)
-        plt.colorbar(sm, ax=axs[n], orientation='vertical', pad=0.01, aspect=30)
 
+        if var_name in ['d0', 't0','fs']:
+            axs[n].set_title(f'Δ${var_name[0]}_{{{var_name[1]}}}$')
+        else:
+            axs[n].set_title(f'Δ{var_name}')
         # Plot for varying parameters 
         for val in var_values:
             params[var_name] = val
@@ -128,6 +147,14 @@ for n, var_name in enumerate(var_names):
                                  params['c'], time_receiver)
             ft = get_f(params['v'], params['d0'], tprime_array, params['c'], 
                     params['fs'])
-            axs[n].plot(time_receiver, ft, color=cm(norm(val)), linewidth=0.5)
-plt.tight_layout()
-plt.show()
+            axs[n].plot(time_receiver, ft, color=cm(norm(val)), linewidth=1)
+    else:
+        axs[n].set_title('Base Doppler Curve')
+        
+# Colorbar in its own axes to the right of the panels
+cax = fig.add_axes([0.9, 0.13, 0.017, 0.76])
+cbar = fig.colorbar(sm, cax=cax, orientation='vertical')
+cbar.set_ticks([var_values.min(), var_values.max()])
+cbar.set_ticklabels(['Low', 'High'])
+fig.savefig(OUT_FILE, dpi=300)
+print(f'Saved {OUT_FILE}')
