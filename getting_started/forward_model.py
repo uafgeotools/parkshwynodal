@@ -150,6 +150,7 @@ for n, var_name in enumerate(var_names):
             axs[n].plot(time_receiver, ft, color=cm(norm(val)), linewidth=1)
     else:
         axs[n].set_title('Base Doppler Curve')
+        
 # Colorbar in its own axes to the right of the panels
 cax = fig.add_axes([0.9, 0.13, 0.017, 0.76])
 cbar = fig.colorbar(sm, cax=cax, orientation='vertical')
